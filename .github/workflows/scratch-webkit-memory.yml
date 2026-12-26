@@ -1,0 +1,55 @@
+name: Scratch WebKit memory
+on:
+  push:
+    branches: [nwparker/scratch-webkit-memory]
+permissions:
+  contents: read
+concurrency:
+  group: scratch-webkit-memory
+  cancel-in-progress: true
+jobs:
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { path: new, persist-credentials: false }
+      - uses: actions/checkout@v6
+        with: { path: old, ref: 2d10af5dce167ff2333c385ad6b3fe5a83c8f29b, persist-credentials: false }
+      - uses: actions/checkout@v6
+        with: { path: mid, ref: 8f6749eb70ce50e935da85b09e5b67274ccbea7f, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version-file: new/package.json, package-manager-cache: false }
+      - run: |
+          npm i -g "$(node -p "require('./new/package.json').packageManager.split('+')[0]")"
+          for d in new old mid; do (cd $d/mobile && pnpm install --frozen-lockfile); done
+          (cd new && pnpm install --frozen-lockfile --ignore-scripts && node config/scripts/workspace-package-build/build-workspace-packages.mjs)
+          node new/scratch-mem/pages.mjs "$PWD/pages" "$PWD/new" "$PWD/old" "$PWD/mid"
+          echo 'window.__FX=[];' > pages/fixtures.js
+      - uses: actions/upload-artifact@v4
+        with: { name: pages, path: pages, retention-days: 3 }
+  webkit:
+    needs: pages
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        runner: [macos-15, macos-26]
+        text: [plain, mixed, emoji]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false, sparse-checkout: scratch-mem }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, package-manager-cache: false }
+      - uses: actions/download-artifact@v5
+        with: { name: pages, path: pages }
+      - run: sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu
+      - run: node scratch-mem/run.mjs
+        env: { PAGES: '${{ github.workspace }}/pages', OUT: '${{ github.workspace }}/out', TEXTS: '${{ matrix.text }}', ROUNDS: '9' }
+      - if: always()
+        run: node scratch-mem/sum.mjs out/r
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'out-${{ matrix.runner }}-${{ matrix.text }}', path: out/r, retention-days: 3 }
