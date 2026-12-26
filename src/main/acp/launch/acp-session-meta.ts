@@ -1,4 +1,5 @@
 import type { AcpLaunchSpec } from './acp-launch-contract'
+import type { AcpSystemPrompt } from './acp-instructions'
 import { isPlainRecord } from '../../../shared/validation/plain-record'
 
 function appendedPrompt(antigravity: Record<string, unknown>): string | undefined {
@@ -44,6 +45,7 @@ export function acpSessionOpenFields(
   launch: {
     spec: Pick<AcpLaunchSpec, 'sessionMeta'>
     sessionMeta?: Readonly<Record<string, unknown>>
+    systemPrompt?: AcpSystemPrompt
     resumeSessionMeta?: Readonly<Record<string, unknown>>
     sessionMetaOptional?: true
     additionalDirectories?: readonly string[]
@@ -51,7 +53,11 @@ export function acpSessionOpenFields(
   resolvedMeta: Readonly<Record<string, unknown>> | undefined,
   sessionMetaRefused: boolean,
   resume: boolean
-): { _meta?: Record<string, unknown>; additionalDirectories?: string[] } {
+): {
+  _meta?: Record<string, unknown>
+  systemPrompt?: AcpSystemPrompt
+  additionalDirectories?: string[]
+} {
   const launchMeta = sessionMetaRefused
     ? undefined
     : resume
@@ -60,6 +66,7 @@ export function acpSessionOpenFields(
   const openResolvedMeta = resume ? withoutAntigravitySystemPrompt(resolvedMeta) : resolvedMeta
   return {
     ...acpSessionStartMeta(launch.spec, openResolvedMeta, launchMeta),
+    ...(launch.systemPrompt ? { systemPrompt: launch.systemPrompt } : {}),
     ...(!sessionMetaRefused && launch.additionalDirectories?.length
       ? { additionalDirectories: [...launch.additionalDirectories] }
       : {})

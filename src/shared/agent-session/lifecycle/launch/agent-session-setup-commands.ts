@@ -127,6 +127,13 @@ export const AGENT_SESSION_SETUP_COMMANDS = [
     slashCommand: '/login',
     installCommand: 'npm install -g @tencent-ai/codebuddy-code'
   },
+  {
+    agent: 'trae',
+    loginCommand: ['traecli'],
+    slashCommand: '/login',
+    installCommand: 'sh -c "$(curl -fsSL https://trae.cn/trae-cli/install.sh)"',
+    windowsInstallScript: 'https://trae.cn/trae-cli/install.ps1'
+  },
   // `dsh web` opens the local Models & credentials UI; users can also set DEEPSEEK_API_KEY.
   {
     agent: 'dsh',

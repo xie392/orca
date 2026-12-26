@@ -22,11 +22,19 @@ import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { readEnvironmentVariable } from '../../../shared/shell/launch/environment-overlay'
 import type { AgentSessionHostStatusPresentation } from '../../../shared/agent-session/view/agent-session-host-status-rows'
 
+/** Top-level `systemPrompt` on `session/new`, `load`, and `resume` (Trae's ACP extension). */
+export type AcpSystemPrompt = {
+  mode: 'append'
+  content: { type: 'text'; text: string }[]
+}
+
 /** What a launch adds so the agent's own system prompt carries the instructions. */
 export type AcpInstructionsLaunch = {
   /** After the agent's own arguments. */
   args?: string[]
   env?: Record<string, string>
+  /** Top-level `systemPrompt` on `session/new`, `load`, and `resume`. */
+  systemPrompt?: AcpSystemPrompt
   /** `_meta` on `session/new`. */
   sessionMeta?: Record<string, unknown>
   /** Resume-only `_meta` for shared servers (e.g. per-chat visuals scratch path). */
@@ -265,6 +273,15 @@ export const deliverCodeBuddyInstructions = givenEachStart(async ({ text, cwd })
   await writeFolderContextFile(cwd, 'CODEBUDDY.local.md', 'CodeBuddy', text)
   return {}
 })
+
+// TRAE CLI accepts a top-level `systemPrompt` append block on new, load, and resume; the saved client
+// instructions update on each open while replayed history keeps the prompt it began with.
+export const deliverTraeInstructions = givenEachStart(async ({ text }) => ({
+  systemPrompt: {
+    mode: 'append',
+    content: [{ type: 'text', text }]
+  }
+}))
 
 // Copilot rebuilds them at every start from its instruction sources, so each launch passes the folder.
 // Only an instructions file applies at once: an AGENTS.md there counts as nested and loads on demand.

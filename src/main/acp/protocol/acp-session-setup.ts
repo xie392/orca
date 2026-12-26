@@ -22,6 +22,7 @@ import {
   type NewSessionRequest
 } from '../generated/acp-protocol.generated'
 import { isStdioMcpServer } from '../launch/acp-mcp-server'
+import type { AcpSystemPrompt } from '../launch/acp-instructions'
 
 const newSessionSchema = lazyZodSchema(() =>
   NewSessionResponseSchema.extend({
@@ -49,6 +50,7 @@ export type AcpSessionStartOptions = NewSessionRequest & {
   authMethodId?: string
   authenticateBeforeSession?: boolean
   authMethodUnavailableMessage?: string
+  systemPrompt?: AcpSystemPrompt
 }
 
 /** Auth setup options for `connection.start()`, shared by chat starts and discovery sessions. */
