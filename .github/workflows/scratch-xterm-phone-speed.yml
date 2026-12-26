@@ -1,0 +1,23 @@
+name: scratch xterm phone speed
+on:
+  push:
+    branches: [nwparker/scratch-xterm-phone-speed]
+permissions:
+  contents: read
+jobs:
+  speed:
+    strategy:
+      fail-fast: false
+      matrix:
+        br: [chromium, webkit]
+        cols: ['45', '120']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with: { sparse-checkout: scratch-gate, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, package-manager-cache: false }
+      - run: mkdir /tmp/g && cp scratch-gate/* /tmp/g/ && cd /tmp/g && npm init -y >/dev/null && npm i playwright --no-audit --no-fund && npx playwright install --with-deps ${{ matrix.br }} >/dev/null
+      - run: cd /tmp/g && V=$(cat variants) node run.mjs && node sum.mjs out.json
+        env: { BR: '${{ matrix.br }}', COLS: '${{ matrix.cols }}' }
